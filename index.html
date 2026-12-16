@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>英語小テスト演習</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202938;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --paper: #ffffff;
+      --bg: #f4f6fa;
+      --accent: #3157a4;
+      --accent-dark: #244481;
+      --soft: #edf2ff;
+      --good: #167647;
+      --bad: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    .wrap { width: min(920px, calc(100% - 32px)); margin: 36px auto 56px; }
+    header { margin-bottom: 22px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+    .lead { margin: 0; color: var(--muted); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin: 22px 0 16px;
+    }
+    button, select {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+      background: white; color: var(--ink); font: inherit; cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    button.primary:hover { background: var(--accent-dark); }
+    button:hover, select:hover { border-color: #98a2b3; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid #b7c8f5; outline-offset: 2px;
+    }
+    .status {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      color: var(--muted); font-size: .95rem; margin: 10px 2px;
+    }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+      padding: clamp(20px, 4vw, 34px); box-shadow: 0 8px 24px rgba(16,24,40,.05);
+    }
+    .eyebrow { color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+    .prompt { font-size: clamp(1.3rem, 4vw, 1.8rem); font-weight: 700; margin: 0 0 22px; }
+    .answer-area { display: grid; gap: 12px; }
+    input {
+      width: 100%; border: 1px solid #cfd4dc; border-radius: 10px;
+      padding: 13px 14px; font: inherit; font-size: 1rem;
+    }
+    .feedback { min-height: 26px; font-weight: 650; }
+    .feedback.good { color: var(--good); }
+    .feedback.bad { color: var(--bad); }
+    .answer {
+      display: none; margin-top: 18px; padding: 16px; border-radius: 12px;
+      background: var(--soft); overflow-wrap: anywhere;
+    }
+    .answer.visible { display: block; }
+    .answer strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .list-section { margin-top: 28px; }
+    .list-section h2 { font-size: 1.15rem; margin: 0 0 12px; }
+    .pairs { display: grid; gap: 8px; }
+    details {
+      background: white; border: 1px solid var(--line); border-radius: 10px;
+      padding: 11px 14px;
+    }
+    summary { cursor: pointer; font-weight: 650; }
+    .translation { margin: 7px 0 0; color: var(--muted); }
+    .small-note { color: var(--muted); font-size: .88rem; margin-top: 14px; }
+    @media (max-width: 560px) {
+      .wrap { margin-top: 24px; }
+      .toolbar button, .toolbar select { flex: 1 1 auto; }
+      .controls button { flex: 1 1 42%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>英語小テスト演習</h1>
+      <p class="lead">20個の英語表現と日本語訳を使って、暗記・確認ができます。</p>
+    </header>
+
+    <div class="toolbar">
+      <label for="direction">出題方向</label>
+      <select id="direction">
+        <option value="ja">日本語 → 英語</option>
+        <option value="en">英語 → 日本語</option>
+      </select>
+      <button id="shuffle">順番をシャッフル</button>
+      <button id="reset">最初から</button>
+    </div>
+
+    <div class="status">
+      <span id="counter">1 / 20 問</span>
+      <span id="progress">正解 0 問</span>
+    </div>
+
+    <section class="card" aria-live="polite">
+      <div class="eyebrow" id="questionType">次の日本語を英語にしてください</div>
+      <p class="prompt" id="prompt">ちょっと待って</p>
+      <div class="answer-area">
+        <input id="userAnswer" type="text" placeholder="答えを入力" autocomplete="off" aria-label="解答">
+        <div class="feedback" id="feedback"></div>
+      </div>
+      <div class="answer" id="answerBox">
+        <strong id="correctAnswer"></strong>
+        <span id="translation"></span>
+      </div>
+      <div class="controls">
+        <button class="primary" id="check">答え合わせ</button>
+        <button id="show">答えを見る</button>
+        <button id="next">次の問題</button>
+      </div>
+    </section>
+
+    <section class="list-section">
+      <h2>出題される20組の一覧</h2>
+      <div class="pairs" id="pairs"></div>
+      <p class="small-note">※英文・和訳は、先ほどの出力を使用しています。5番は「うわさをすればなんとやらだね」にしています。</p>
+    </section>
+  </main>
+
+  <script>
+    const originalPairs = [
+      ["Bear with me.", "ちょっと待って"],
+      ["I got carried away.", "調子に乗った"],
+      ["That's a big ask.", "ちょっと無理なお願いだ"],
+      ["Let's call it a day.", "今日はここまでにしよう"],
+      ["Talk of the devil.", "うわさをすればなんとやらだね"],
+      ["That's on the card.", "あり得そうだ"],
+      ["It takes all sorts.", "いろんな人がいる"],
+      ["You can't have your cake and eat it.", "良いとこどりはできないよ"],
+      ["It is what it is.", "仕方ないね"],
+      ["That's always the case.", "いつもそうだよね"],
+      ["I can't take it in.", "頭に入ってこない"],
+      ["Do you mean that?", "本当に？"],
+      ["That's an understatement.", "そんなもんじゃないよ"],
+      ["Does that ring a bell?", "心当たりある？"],
+      ["I can't let it go.", "気になる"],
+      ["It just slipped my mind.", "うっかり忘れてた"],
+      ["I'm really into it.", "ハマってる"],
+      ["Shall we make a move?", "そろそろ行こうか？"],
+      ["I'll see what I can do.", "ちょっとやってみます"],
+      ["Drop me a line.", "連絡してね"]
+    ];
+
+    let order = originalPairs.map((_, i) => i);
+    let current = 0;
+    let checked = false;
+    let correctCount = 0;
+    const correctSet = new Set();
+
+    const $ = id => document.getElementById(id);
+    const direction = $("direction");
+
+    function currentPair() { return originalPairs[order[current]]; }
+
+    function render() {
+      const [en, ja] = currentPair();
+      const jaToEn = direction.value === "ja";
+      $("counter").textContent = `${current + 1} / ${order.length} 問`;
+      $("progress").textContent = `正解 ${correctCount} 問`;
+      $("questionType").textContent = jaToEn
+        ? "次の日本語を英語にしてください"
+        : "次の英文を日本語にしてください";
+      $("prompt").textContent = jaToEn ? ja : en;
+      $("userAnswer").value = "";
+      $("feedback").textContent = "";
+      $("feedback").className = "feedback";
+      $("answerBox").classList.remove("visible");
+      $("correctAnswer").textContent = jaToEn ? en : ja;
+      $("translation").textContent = jaToEn ? ja : en;
+      checked = false;
+      $("userAnswer").focus();
+    }
+
+    function normalize(value) {
+      return value.trim().toLowerCase().replace(/[.!?。？！、,]/g, "").replace(/\s+/g, " ");
+    }
+
+    function checkAnswer() {
+      if (checked) return;
+      const [en, ja] = currentPair();
+      const expected = direction.value === "ja" ? en : ja;
+      const actual = $("userAnswer").value;
+      if (!actual.trim()) {
+        $("feedback").textContent = "解答を入力してください。";
+        $("feedback").className = "feedback bad";
+        return;
+      }
+      checked = true;
+      if (normalize(actual) === normalize(expected)) {
+        $("feedback").textContent = "正解です！";
+        $("feedback").className = "feedback good";
+        if (!correctSet.has(order[current])) {
+          correctSet.add(order[current]);
+          correctCount++;
+        }
+      } else {
+        $("feedback").textContent = "不正解です。正解を確認しましょう。";
+        $("feedback").className = "feedback bad";
+      }
+      $("progress").textContent = `正解 ${correctCount} 問`;
+      $("answerBox").classList.add("visible");
+    }
+
+    function showAnswer() {
+      const [en, ja] = currentPair();
+      $("correctAnswer").textContent = direction.value === "ja" ? en : ja;
+      $("translation").textContent = direction.value === "ja" ? ja : en;
+      $("answerBox").classList.add("visible");
+    }
+
+    function nextQuestion() {
+      current = (current + 1) % order.length;
+      render();
+    }
+
+    function shuffle() {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      current = 0;
+      render();
+    }
+
+    function reset() {
+      order = originalPairs.map((_, i) => i);
+      current = 0;
+      correctCount = 0;
+      correctSet.clear();
+      render();
+    }
+
+    function renderList() {
+      $("pairs").innerHTML = "";
+      originalPairs.forEach(([en, ja], i) => {
+        const item = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = `${i + 1}. ${en}`;
+        const translation = document.createElement("p");
+        translation.className = "translation";
+        translation.textContent = ja;
+        item.append(summary, translation);
+        $("pairs").append(item);
+      });
+    }
+
+    $("check").addEventListener("click", checkAnswer);
+    $("show").addEventListener("click", showAnswer);
+    $("next").addEventListener("click", nextQuestion);
+    $("shuffle").addEventListener("click", shuffle);
+    $("reset").addEventListener("click", reset);
+    direction.addEventListener("change", render);
+    $("userAnswer").addEventListener("keydown", event => {
+      if (event.key === "Enter") checkAnswer();
+    });
+
+    renderList();
+    render();
+  </script>
+</body>
+</html>
